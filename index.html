@@ -4,8 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f7f4">
-  <meta name="description" content="dcaoao — just a quiet space.">
+  <meta name="description" content="dcaoao — just a quiet space on the internet.">
   <title>dcaoao.</title>
+  <script>
+    // Apply a saved theme before the page is painted.
+    try {
+      const saved = localStorage.getItem('dcaoao-theme');
+      if (saved === 'dark' || saved === 'light') {
+        document.documentElement.dataset.theme = saved;
+      }
+    } catch (_) {}
+  </script>
   <style>
     :root {
       color-scheme: light;
@@ -14,27 +23,57 @@
       --muted: #85867f;
       --line: #dddcd5;
       --accent: #8e988b;
+      --quiet: #777870;
     }
-
-    * {
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #151615;
+      --fg: #eeeeea;
+      --muted: #a0a29c;
+      --line: #3b3d38;
+      --accent: #8d9c8b;
+      --quiet: #a3a69f;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) {
+        color-scheme: dark;
+        --bg: #151615;
+        --fg: #eeeeea;
+        --muted: #a0a29c;
+        --line: #3b3d38;
+        --accent: #8d9c8b;
+        --quiet: #a3a69f;
+      }
+    }
+    *, *::before, *::after {
       box-sizing: border-box;
       -webkit-user-select: none;
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
     ::selection { background: transparent; }
     html, body { margin: 0; min-height: 100%; }
+    html { background: var(--bg); }
     body {
       min-height: 100svh;
       background: var(--bg);
       color: var(--fg);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
+      transition: background-color .3s ease, color .3s ease;
+    }
+    button { font: inherit; }
+    button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 7px;
+      border-radius: 4px;
     }
     .page {
       min-height: 100svh;
       display: flex;
       flex-direction: column;
       padding: 34px clamp(24px, 5vw, 84px) 25px;
+      animation: appear .85s ease-out both;
     }
     .top {
       display: flex;
@@ -49,47 +88,85 @@
       color: inherit;
       text-decoration: none;
     }
+    .top-actions { display: flex; align-items: center; gap: 20px; }
     .top-note { color: var(--muted); }
+    .theme-toggle {
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid transparent;
+      padding: 7px;
+      margin: -7px;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 50%;
+      transition: color .2s ease, transform .2s ease;
+    }
+    .theme-toggle:hover { color: var(--fg); transform: rotate(12deg); }
+    .theme-toggle svg { display: block; height: 17px; width: 17px; }
+    .theme-toggle .sun, .theme-toggle .moon { display: none; }
+    :root[data-theme="dark"] .theme-toggle .sun { display: block; }
+    :root[data-theme="dark"] .theme-toggle .moon { display: none; }
+    :root[data-theme="light"] .theme-toggle .moon { display: block; }
+    :root[data-theme="light"] .theme-toggle .sun { display: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) .theme-toggle .sun { display: block; }
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme]) .theme-toggle .moon { display: block; }
+    }
+
     main {
       flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 25px 0 50px;
+      padding: 35px 0 56px;
       text-align: center;
     }
     h1 {
       margin: 0;
-      font-size: clamp(62px, 11vw, 142px);
-      font-weight: 500;
-      letter-spacing: -.085em;
-      line-height: 1.08;
+      font-size: clamp(62px, 10.5vw, 144px);
+      font-family: "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", Baskerville, Georgia, serif;
+      font-weight: 400;
+      letter-spacing: -.018em;
+      line-height: 1.12;
       transform-origin: center;
       animation: breathe 7s ease-in-out infinite;
-      will-change: transform;
+    }
+    .wordmark {
+      display: inline-block;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: inherit;
+      font-weight: inherit;
+      letter-spacing: inherit;
+      line-height: inherit;
+      white-space: nowrap;
+      text-align: center;
+      touch-action: manipulation;
     }
     .letter {
       display: inline-block;
       position: relative;
-      transform: translateY(0);
+      transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
+      transition: transform .14s ease-out;
       will-change: transform;
     }
-    .letter.dot {
-      color: var(--accent);
-      animation: dot-breathe 7s ease-in-out infinite;
-    }
-    /* Start the wave at the hovered character, moving only to its right. */
+    /* Each glyph has its own animation wrapper, so spacing is set explicitly. */
+    .letter { margin-right: .012em; }
+    .letter[data-index="1"] { margin-right: .055em; }
+    .letter:last-child { margin-right: 0; }
+    .glyph { display: inline-block; }
+    .letter.dot { color: var(--accent); animation: dot-breathe 7s ease-in-out infinite; }
     @media (hover: hover) and (pointer: fine) {
-      .wordmark .letter.wave-active {
+      .letter.wave-active .glyph {
         animation: letter-wave 1.55s ease-in-out infinite;
         animation-delay: calc(var(--wave-step) * 90ms);
       }
-    }
-    @keyframes letter-wave {
-      0%, 9%, 65%, 100% { transform: translateY(0) rotate(0deg); }
-      27% { transform: translateY(-12px) rotate(-2deg); }
-      44% { transform: translateY(2px) rotate(1deg); }
     }
     .line {
       width: 38px;
@@ -100,73 +177,71 @@
     }
     .tagline {
       margin: 0;
-      color: #777870;
+      color: var(--quiet);
       font-size: 13px;
       letter-spacing: .24em;
       animation: caption-breathe 7s ease-in-out infinite;
     }
-
-    /* A very subtle, slow breathing effect. */
-    @keyframes breathe {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.016); }
+    .secret {
+      height: 26px;
+      margin: 12px 0 -38px;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: .025em;
+      opacity: 0;
+      transform: translateY(5px);
+      transition: opacity .28s ease, transform .28s ease;
+      pointer-events: none;
     }
-    @keyframes dot-breathe {
-      0%, 100% { opacity: .65; }
-      50% { opacity: 1; }
-    }
-    @keyframes line-breathe {
-      0%, 100% { width: 38px; opacity: .65; }
-      50% { width: 52px; opacity: 1; }
-    }
-    @keyframes caption-breathe {
-      0%, 100% { opacity: .75; }
-      50% { opacity: 1; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      h1, .letter, .line, .tagline,
-      .wordmark .letter.wave-active {
-        animation: none !important;
-      }
-    }
+    .secret.visible { opacity: 1; transform: translateY(0); }
     footer {
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
+      grid-template-columns: minmax(0,1fr) minmax(220px, 1.5fr) minmax(0,1fr);
+      align-items: end;
       gap: 16px;
       border-top: 1px solid var(--line);
       padding-top: 18px;
       color: var(--muted);
       font-size: 12px;
     }
-    .footer-welcome { text-align: center; }
-    .footer-zone { justify-self: end; text-align: right; }
-    #timezone { color: var(--fg); opacity: .78; }
+    .footer-welcome { text-align: center; line-height: 1.5; }
+    .greeting { color: var(--fg); font-weight: 500; }
+    .quote { display: block; margin-top: 3px; }
+    .footer-zone { justify-self: end; text-align: right; line-height: 1.7; }
+    .footer-zone #timezone { color: var(--fg); opacity: .78; }
+    .footer-copyright { white-space: nowrap; align-self: end; }
+
+    @keyframes appear { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.016); } }
+    @keyframes dot-breathe { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+    @keyframes line-breathe { 0%, 100% { width: 38px; opacity: .65; } 50% { width: 52px; opacity: 1; } }
+    @keyframes caption-breathe { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+    @keyframes letter-wave {
+      0%, 9%, 65%, 100% { transform: translateY(0) rotate(0); }
+      27% { transform: translateY(-12px) rotate(-2deg); }
+      44% { transform: translateY(2px) rotate(1deg); }
+    }
 
     @media (max-width: 660px) {
       .page { padding: 25px 24px 22px; }
-      h1 { font-size: clamp(56px, 14vw, 88px); }
-      .tagline { font-size: 12px; letter-spacing: .16em; }
+      h1 { font-size: clamp(54px, 12.8vw, 90px); }
+      .tagline { font-size: 11px; letter-spacing: .16em; }
+      .top-actions { gap: 16px; }
       footer {
         grid-template-columns: 1fr;
         justify-items: center;
-        gap: 9px;
+        gap: 12px;
         font-size: 11px;
         text-align: center;
       }
+      .footer-welcome { grid-row: 1; }
       .footer-zone { justify-self: center; text-align: center; }
+      .footer-copyright { grid-row: 3; }
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        color-scheme: dark;
-        --bg: #151615;
-        --fg: #eeeeea;
-        --muted: #a0a29c;
-        --line: #3b3d38;
-        --accent: #8d9c8b;
-      }
-      .tagline { color: #a3a69f; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .letter { transform: none !important; }
+      .page { opacity: 1; transform: none; }
     }
   </style>
 </head>
@@ -174,58 +249,154 @@
   <div class="page">
     <header class="top">
       <a class="mark" href="/" aria-label="Home">d.</a>
-      <span class="top-note">EST. 2026</span>
+      <div class="top-actions">
+        <span class="top-note">EST. 2026</span>
+        <button class="theme-toggle" type="button" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 13.1A8.5 8.5 0 0 1 10.9 3.5 8.5 8.5 0 1 0 20.5 13.1Z"/></svg>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
+        </button>
+      </div>
     </header>
 
     <main>
-      <h1 class="wordmark" aria-label="dcaoao."><span class="letter" aria-hidden="true" style="--i:0">d</span><span class="letter" aria-hidden="true" style="--i:1">c</span><span class="letter" aria-hidden="true" style="--i:2">a</span><span class="letter" aria-hidden="true" style="--i:3">o</span><span class="letter" aria-hidden="true" style="--i:4">a</span><span class="letter" aria-hidden="true" style="--i:5">o</span><span class="letter dot" aria-hidden="true" style="--i:6">.</span></h1>
+      <h1>
+        <button class="wordmark" type="button" id="wordmark" aria-label="dcaoao. Reveal a hidden message" aria-expanded="false" aria-controls="secret"><span class="letter" data-index="0" aria-hidden="true"><span class="glyph">d</span></span><span class="letter" data-index="1" aria-hidden="true"><span class="glyph">c</span></span><span class="letter" data-index="2" aria-hidden="true"><span class="glyph">a</span></span><span class="letter" data-index="3" aria-hidden="true"><span class="glyph">o</span></span><span class="letter" data-index="4" aria-hidden="true"><span class="glyph">a</span></span><span class="letter" data-index="5" aria-hidden="true"><span class="glyph">o</span></span><span class="letter dot" data-index="6" aria-hidden="true"><span class="glyph">.</span></span></button>
+      </h1>
       <div class="line" aria-hidden="true"></div>
       <p class="tagline">JUST A QUIET SPACE</p>
+      <p class="secret" id="secret" aria-live="polite">You found a little secret.</p>
     </main>
 
     <footer>
-      <span>&copy; <span id="copyright-year"></span> dcaoao</span>
-      <span class="footer-welcome">Welcome to this quiet corner of the internet.</span>
-      <span class="footer-zone">Your timezone &middot; <span id="timezone">Detecting...</span></span>
+      <span class="footer-copyright">&copy; <span id="copyright-year">2026</span> dcaoao</span>
+      <span class="footer-welcome"><span class="greeting" id="greeting">Welcome.</span><span class="quote" id="quote">A small place, away from the noise.</span></span>
+      <span class="footer-zone"><span>Your timezone &middot; <span id="timezone">Detecting...</span></span></span>
     </footer>
   </div>
 
   <script>
     (() => {
-      document.getElementById('copyright-year').textContent = new Date().getFullYear();
-      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      document.getElementById('timezone').textContent = timezone || 'Unavailable';
+      'use strict';
+      const root = document.documentElement;
+      const motionOK = window.matchMedia('(prefers-reduced-motion: no-preference)');
+      const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
-      // Each character is an independent hover target. A wave starts at that
-      // character and runs toward the period, leaving earlier letters still.
-      const wordmark = document.querySelector('.wordmark');
-      const letters = [...wordmark.querySelectorAll('.letter')];
-      const hoverSupported = window.matchMedia('(hover: hover) and (pointer: fine)');
-
-      function clearWave() {
-        letters.forEach(letter => {
-          letter.classList.remove('wave-active');
-          letter.style.removeProperty('--wave-step');
-        });
+      // Dynamic year, visitor timezone, and time-aware greeting (no clock displayed).
+      const yearEl = document.getElementById('copyright-year');
+      const greetingEl = document.getElementById('greeting');
+      const timezoneEl = document.getElementById('timezone');
+      function updateLocalInfo() {
+        const now = new Date();
+        yearEl.textContent = String(now.getFullYear());
+        const hour = now.getHours();
+        greetingEl.textContent = hour < 5 ? 'Good night.' : hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.';
+        try { timezoneEl.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local time'; }
+        catch (_) { timezoneEl.textContent = 'Local time'; }
       }
+      updateLocalInfo();
+      setInterval(updateLocalInfo, 60000);
 
-      function startWave(startIndex) {
-        if (!hoverSupported.matches) return;
-        clearWave();
-        // Restart the animation when moving between adjacent letters.
-        void wordmark.offsetWidth;
-        letters.forEach((letter, index) => {
-          if (index < startIndex) return;
-          letter.style.setProperty('--wave-step', index - startIndex);
-          letter.classList.add('wave-active');
-        });
+      // A different quiet welcome line on reload.
+      const welcomes = [
+        'Welcome to this quiet corner of the internet.',
+        'Stay a little. There is no rush.',
+        'A small place, away from the noise.',
+        'Somewhere between nowhere and everywhere.',
+        'Nothing much. Just here.',
+        'A little peace in a busy world.'
+      ];
+      document.getElementById('quote').textContent = welcomes[Math.floor(Math.random() * welcomes.length)];
+
+      // Persist manual theme choice; otherwise follow the operating system.
+      const themeBtn = document.getElementById('theme-toggle');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+      const isDark = () => root.dataset.theme === 'dark' || (!root.dataset.theme && prefersDark.matches);
+      function syncThemeUI() {
+        themeBtn.setAttribute('aria-label', isDark() ? 'Switch to light mode' : 'Switch to dark mode');
+        themeBtn.setAttribute('title', isDark() ? 'Light mode' : 'Dark mode');
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.setAttribute('content', isDark() ? '#151615' : '#f8f7f4');
       }
-
-      letters.forEach((letter, index) => {
-        letter.addEventListener('pointerenter', () => startWave(index));
+      themeBtn.addEventListener('click', () => {
+        const next = isDark() ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try { localStorage.setItem('dcaoao-theme', next); } catch (_) {}
+        syncThemeUI();
       });
+      prefersDark.addEventListener('change', syncThemeUI);
+      syncThemeUI();
+
+      // Click or tap the title to reveal a hidden sentence.
+      const wordmark = document.getElementById('wordmark');
+      const secret = document.getElementById('secret');
+      wordmark.addEventListener('click', () => {
+        const showing = secret.classList.toggle('visible');
+        wordmark.setAttribute('aria-expanded', String(showing));
+      });
+
+      // Wave starts at precisely the hovered glyph and continues only to its right.
+      const letters = [...wordmark.querySelectorAll('.letter')];
+      let hoverIndex = -1;
+      function clearWave() {
+        hoverIndex = -1;
+        letters.forEach(el => { el.classList.remove('wave-active'); el.style.removeProperty('--wave-step'); });
+      }
+      function waveFrom(index) {
+        if (!finePointer.matches || !motionOK.matches || hoverIndex === index) return;
+        hoverIndex = index;
+        letters.forEach(el => { el.classList.remove('wave-active'); el.style.removeProperty('--wave-step'); });
+        // Force a new animation timeline when hovering a different letter.
+        void wordmark.offsetWidth;
+        letters.forEach((el, i) => {
+          if (i < index) return;
+          el.style.setProperty('--wave-step', String(i - index));
+          el.classList.add('wave-active');
+        });
+      }
+      letters.forEach((el, i) => el.addEventListener('pointerenter', () => waveFrom(i)));
       wordmark.addEventListener('pointerleave', clearWave);
-      hoverSupported.addEventListener('change', clearWave);
+
+      // Very small magnetic offset per letter; wave animation stays on inner glyph.
+      let magnetRects = [];
+      let pointerX = -1000, pointerY = -1000, magnetRAF = 0;
+      function measureLetters() {
+        letters.forEach(el => { el.style.removeProperty('--mag-x'); el.style.removeProperty('--mag-y'); });
+        magnetRects = letters.map(el => {
+          const r = el.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        });
+      }
+      function drawMagnet() {
+        magnetRAF = 0;
+        if (!finePointer.matches || !motionOK.matches) return;
+        const radius = 80;
+        letters.forEach((el, i) => {
+          const p = magnetRects[i];
+          if (!p) return;
+          const dx = pointerX - p.x, dy = pointerY - p.y;
+          const distance = Math.hypot(dx, dy);
+          const strength = distance < radius ? Math.pow(1 - distance / radius, 2) : 0;
+          const x = Math.max(-4, Math.min(4, dx * .18 * strength));
+          const y = Math.max(-4, Math.min(4, dy * .18 * strength));
+          el.style.setProperty('--mag-x', `${x.toFixed(2)}px`);
+          el.style.setProperty('--mag-y', `${y.toFixed(2)}px`);
+        });
+      }
+      function resetMagnet() {
+        if (magnetRAF) cancelAnimationFrame(magnetRAF);
+        magnetRAF = 0;
+        letters.forEach(el => { el.style.removeProperty('--mag-x'); el.style.removeProperty('--mag-y'); });
+      }
+      wordmark.addEventListener('pointerenter', measureLetters);
+      wordmark.addEventListener('pointermove', e => {
+        pointerX = e.clientX; pointerY = e.clientY;
+        if (!magnetRAF) magnetRAF = requestAnimationFrame(drawMagnet);
+      });
+      wordmark.addEventListener('pointerleave', resetMagnet);
+      window.addEventListener('resize', () => { if (hoverIndex === -1) measureLetters(); }, { passive: true });
+      finePointer.addEventListener('change', () => { clearWave(); resetMagnet(); });
+      motionOK.addEventListener('change', () => { clearWave(); resetMagnet(); });
+
     })();
   </script>
 </body>
