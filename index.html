@@ -226,8 +226,27 @@
     }
 
     @media (max-width: 660px) {
-      .page { padding: 25px 24px 22px; }
-      h1 { font-size: clamp(54px, 12.8vw, 90px); }
+      .page { padding: 25px clamp(16px, 5.5vw, 24px) 22px; }
+      main { width: 100%; min-width: 0; padding: 25px 0 46px; }
+      /* Keep the heading airy on phones instead of cramming large letters together. */
+      h1 {
+        width: 100%;
+        max-width: 100%;
+        font-size: clamp(41px, 12.5vw, 70px);
+        line-height: 1.2;
+        letter-spacing: 0;
+      }
+      .wordmark {
+        display: inline-flex;
+        align-items: baseline;
+        justify-content: center;
+        max-width: 100%;
+        white-space: nowrap;
+        letter-spacing: 0;
+      }
+      .letter { flex: 0 0 auto; margin-right: .042em; }
+      .letter[data-index="1"] { margin-right: .09em; }
+      .letter:last-child { margin-right: 0; }
       .tagline { font-size: 11px; letter-spacing: .16em; }
       .top-actions { gap: 16px; }
       footer {
@@ -240,6 +259,11 @@
       .footer-welcome { grid-row: 1; }
       .footer-zone { justify-self: center; text-align: center; }
       .footer-copyright { grid-row: 3; }
+    }
+    @media (max-width: 360px) {
+      h1 { font-size: clamp(38px, 12.3vw, 45px); }
+      .letter { margin-right: .038em; }
+      .letter[data-index="1"] { margin-right: .075em; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
