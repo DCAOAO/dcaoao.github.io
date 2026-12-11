@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f8f7f4">
   <meta name="description" content="dcaoao — just a quiet space on the internet.">
   <title>dcaoao.</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <script>
     // Apply a saved theme before the page is painted.
     try {
@@ -222,6 +223,48 @@
       44% { transform: translateY(2px) rotate(1deg); }
     }
 
+    /* Tiny holiday accents; the layout and typography remain unchanged. */
+    :root[data-holiday="christmas"] { --accent: #587967; --holiday-halo: rgba(103, 146, 112, .095); }
+    :root[data-holiday="newyear"] { --accent: #a38b55; --holiday-halo: rgba(182, 150, 78, .085); }
+    :root[data-holiday="valentine"] { --accent: #b27680; --holiday-halo: rgba(183, 113, 131, .085); }
+    :root[data-holiday="halloween"] { --accent: #a77952; --holiday-halo: rgba(179, 114, 69, .08); }
+    :root[data-holiday="april"] { --accent: #8b82ab; --holiday-halo: rgba(137, 131, 180, .09); }
+    :root[data-theme="dark"][data-holiday="christmas"] { --accent: #99b8a2; }
+    :root[data-theme="dark"][data-holiday="newyear"] { --accent: #ceb87e; }
+    :root[data-theme="dark"][data-holiday="valentine"] { --accent: #dc9ba4; }
+    :root[data-theme="dark"][data-holiday="halloween"] { --accent: #d4a37d; }
+    :root[data-theme="dark"][data-holiday="april"] { --accent: #b5a8d6; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme])[data-holiday="christmas"] { --accent: #99b8a2; }
+      :root:not([data-theme])[data-holiday="newyear"] { --accent: #ceb87e; }
+      :root:not([data-theme])[data-holiday="valentine"] { --accent: #dc9ba4; }
+      :root:not([data-theme])[data-holiday="halloween"] { --accent: #d4a37d; }
+      :root:not([data-theme])[data-holiday="april"] { --accent: #b5a8d6; }
+    }
+    main { position: relative; isolation: isolate; }
+    main::before {
+      content: '';
+      position: absolute;
+      inset: 9% 3% 12%;
+      z-index: -1;
+      background: radial-gradient(ellipse at center, var(--holiday-halo, transparent), transparent 67%);
+      pointer-events: none;
+    }
+    .holiday-note {
+      margin: 17px 0 -15px;
+      color: var(--accent);
+      font-size: 10px;
+      line-height: 1.7;
+      letter-spacing: .17em;
+      text-transform: uppercase;
+      animation: holiday-appear .9s ease both;
+    }
+    .holiday-note[hidden] { display: none !important; }
+    .holiday-symbol { font-size: 16px; line-height: 1; vertical-align: -1px; margin-right: 7px; }
+    @keyframes holiday-appear {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     @media (max-width: 660px) {
       .page { padding: 25px clamp(16px, 5.5vw, 24px) 22px; }
       main { width: 100%; min-width: 0; padding: 25px 0 46px; }
@@ -288,6 +331,7 @@
       </h1>
       <div class="line" aria-hidden="true"></div>
       <p class="tagline">JUST A QUIET SPACE</p>
+      <p class="holiday-note" id="holiday-note" hidden><span class="holiday-symbol" id="holiday-symbol" aria-hidden="true"></span><span id="holiday-message"></span></p>
       <p class="secret" id="secret" aria-live="polite">You found a little secret.</p>
     </main>
 
@@ -329,7 +373,51 @@
         'Nothing much. Just here.',
         'A little peace in a busy world.'
       ];
-      document.getElementById('quote').textContent = welcomes[Math.floor(Math.random() * welcomes.length)];
+      const quoteEl = document.getElementById('quote');
+      const defaultQuote = welcomes[Math.floor(Math.random() * welcomes.length)];
+      quoteEl.textContent = defaultQuote;
+
+      // Local visitor calendar. Optional ?holiday=... query lets you preview each theme.
+      // Only these five fixed-date holidays are implemented; lunar holidays are not approximated.
+      const holidays = {
+        christmas: { symbol: '✧', note: 'A LITTLE WINTER MAGIC', quote: 'A little warmth for the winter nights.' },
+        newyear: { symbol: '✦', note: 'TO QUIETER BEGINNINGS', quote: 'A new year. A little more space to breathe.' },
+        valentine: { symbol: '♡', note: 'LOVE, QUIETLY', quote: 'A little love, quietly.' },
+        halloween: { symbol: '☾', note: 'SOMETHING IN THE DARK', quote: 'Some things are better left unfound.' },
+        april: { symbol: '·', note: 'VERY SERIOUS WEBSITE', quote: 'Nothing unusual is happening here. Probably.' }
+      };
+      const params = new URLSearchParams(window.location.search);
+      const previewHoliday = params.get('holiday');
+      const holidayNote = document.getElementById('holiday-note');
+      function holidayForDate(date) {
+        const m = date.getMonth() + 1;
+        const d = date.getDate();
+        if ((m === 12 && d >= 24 && d <= 26)) return 'christmas';
+        if ((m === 12 && d === 31) || (m === 1 && d <= 2)) return 'newyear';
+        if (m === 2 && d === 14) return 'valentine';
+        if (m === 4 && d === 1) return 'april';
+        if (m === 10 && d === 31) return 'halloween';
+        return null;
+      }
+      function updateHoliday() {
+        const name = previewHoliday === 'off' ? null
+          : Object.prototype.hasOwnProperty.call(holidays, previewHoliday) ? previewHoliday
+          : holidayForDate(new Date());
+        if (!name) {
+          root.removeAttribute('data-holiday');
+          holidayNote.hidden = true;
+          quoteEl.textContent = defaultQuote;
+          return;
+        }
+        const holiday = holidays[name];
+        root.dataset.holiday = name;
+        document.getElementById('holiday-symbol').textContent = holiday.symbol;
+        document.getElementById('holiday-message').textContent = holiday.note;
+        quoteEl.textContent = holiday.quote;
+        holidayNote.hidden = false;
+      }
+      updateHoliday();
+      setInterval(updateHoliday, 60000);
 
       // Persist manual theme choice; otherwise follow the operating system.
       const themeBtn = document.getElementById('theme-toggle');
